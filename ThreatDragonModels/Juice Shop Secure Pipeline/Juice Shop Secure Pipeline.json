@@ -1,0 +1,1052 @@
+{
+  "version": "2.6.2",
+  "summary": {
+    "title": "Juice Shop Secure Pipeline",
+    "owner": "",
+    "description": "Threat model of OWASP Juice Shop and the container-based CI/CD pipeline that builds it (Tutorial 10 - DevSecOps Pipeline, Exercise 1). Threats are rated with Risk = Likelihood x Impact on a 1-5 scale; the score field holds the risk.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "Juice Shop Secure Pipeline DFD",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.6.2",
+        "description": "Application data flows (1-5) and build pipeline (6-9) with three trust boundaries.",
+        "cells": [
+          {
+            "position": {
+              "x": 780,
+              "y": 30
+            },
+            "size": {
+              "width": 520,
+              "height": 230
+            },
+            "attrs": {
+              "label": {
+                "text": "Docker Container Boundary"
+              },
+              "headerText": {
+                "text": "Docker Container Boundary"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "417d7bba-05d2-5702-a376-2c52cb561389",
+            "zIndex": -50,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Docker Container Boundary",
+              "description": "Everything inside runs in the juice_shop container. Requests entering it come from an untrusted network; the only published port is 3000.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 390
+            },
+            "size": {
+              "width": 560,
+              "height": 210
+            },
+            "attrs": {
+              "label": {
+                "text": "CI/CD Boundary (GitHub)"
+              },
+              "headerText": {
+                "text": "CI/CD Boundary (GitHub)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "58daf9d6-b018-5384-901e-dc6642122d05",
+            "zIndex": -50,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "CI/CD Boundary (GitHub)",
+              "description": "GitHub-hosted repository and Actions runner. Code and workflow definitions entering here come from developer machines and third-party actions.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 110
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Customer / User"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "id": "02a64cd7-8f43-5780-9c10-e1ae597aaad1",
+            "zIndex": 1,
+            "data": {
+              "type": "tm.Actor",
+              "name": "Customer / User",
+              "description": "Person who shops in Juice Shop. Not under our control.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "677e6c69-5ae6-58d7-98bd-df0cd21993ba",
+                  "title": "Account impersonation",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Spoofing",
+                  "description": "An attacker authenticates as a legitimate customer by guessing, reusing or stuffing credentials. Juice Shop accepts weak passwords, has no lockout and does not enforce its optional 2FA, so the application cannot tell the real user from the attacker.\nOWASP A07:2025 Authentication Failures.\nLikelihood 4 x Impact 3 = Risk 12.",
+                  "mitigation": "Enforce MFA (at least for privileged accounts), rate-limit and lock out repeated failed logins, reject passwords found in breached-password lists, and issue short-lived session tokens.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 1,
+                  "score": "12"
+                }
+              ],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 340,
+              "y": 85
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Web Browser"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "id": "0afb1747-dbac-5335-933d-8d3d588f3aac",
+            "zIndex": 2,
+            "data": {
+              "type": "tm.Process",
+              "name": "Web Browser",
+              "description": "Renders the Angular single-page application and holds the session token.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "d0fa968e-0b05-51a5-b493-1af7ea0af7b7",
+                  "title": "Cross-site scripting (XSS)",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "Attacker-controlled input (search query, product review) is rendered as HTML/script in the victim's browser. The page the user sees is altered and the session token kept in browser storage can be stolen.\nOWASP A05:2025 Injection.\nLikelihood 4 x Impact 3 = Risk 12.",
+                  "mitigation": "Keep Angular's built-in sanitisation (no bypassSecurityTrustHtml on user data), encode output on the server, set a strict Content-Security-Policy and keep the token in an HttpOnly cookie. Detect regressions with SAST (Semgrep) in CI.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 2,
+                  "score": "12"
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 830,
+              "y": 85
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Juice Shop\nApplication"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "id": "3904417e-abe1-56a1-88a9-fb8907735b7d",
+            "zIndex": 3,
+            "data": {
+              "type": "tm.Process",
+              "name": "Juice Shop\nApplication",
+              "description": "Node.js/Express server (server.ts, routes/) serving the REST API and the Angular front end on port 3000.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "595a5553-c591-5f9c-87d9-44b318374c08",
+                  "title": "SQL injection",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "routes/login.ts and routes/search.ts build SQL by concatenating request values into the query string. An attacker can log in as any user without a password or use UNION to dump the Users table.\nOWASP A05:2025 Injection.\nLikelihood 5 x Impact 5 = Risk 25.",
+                  "mitigation": "Use parameterised queries (Sequelize replacements/bind) instead of string concatenation, validate input, run the database with least privilege, and add SAST (Semgrep) to the pipeline so concatenated queries are flagged before merge.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 4,
+                  "score": "25"
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": true,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 110
+            },
+            "size": {
+              "width": 160,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Juice Shop Database"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "id": "33e2cade-8305-5f59-ae76-8b4e8eec90d1",
+            "zIndex": 4,
+            "data": {
+              "type": "tm.Store",
+              "name": "Juice Shop Database",
+              "description": "SQLite file data/juiceshop.sqlite (users, orders, baskets) plus an in-memory MarsDB for reviews.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "16fe1e70-0834-5838-b1d9-1dc1dd17fd77",
+                  "title": "Unauthorized data access",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Customer records, orders and password hashes live in an SQLite file inside the container (data/juiceshop.sqlite). Passwords are hashed with unsalted MD5 (lib/insecurity.ts) and routes/basket.ts returns a basket by id without checking its owner, so any registered user can read other customers' data.\nOWASP A01:2025 Broken Access Control and A04:2025 Cryptographic Failures.\nLikelihood 4 x Impact 5 = Risk 20.",
+                  "mitigation": "Check ownership on every object access, hash passwords with a salted slow algorithm (Argon2 or bcrypt), run the container as non-root with a read-only file system, never publish the data directory, and encrypt backups.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 5,
+                  "score": "20"
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 465
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Developer"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "id": "52fbab52-fceb-5c1a-9681-4bf06c2a8d54",
+            "zIndex": 5,
+            "data": {
+              "type": "tm.Actor",
+              "name": "Developer",
+              "description": "Writes code on a local workstation and pushes it to GitHub.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 370,
+              "y": 465
+            },
+            "size": {
+              "width": 160,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Repository"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "id": "06795dbb-9c5d-59df-a893-38b0c7283e4c",
+            "zIndex": 6,
+            "data": {
+              "type": "tm.Store",
+              "name": "GitHub Repository",
+              "description": "Source code, Dockerfile and workflow files (.github/workflows).",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "efc48010-0bef-5e21-906c-d64440117836",
+                  "title": "Secret committed to the repository",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "A developer commits an API key, token or private key. In a public repository it can be harvested by automated scanners and it stays in the Git history even after the file is deleted. Juice Shop itself carries a hard-coded RSA private key in lib/insecurity.ts.\nOWASP A07:2025 Authentication Failures (CWE-798) and A04:2025 Cryptographic Failures (CWE-321).\nLikelihood 4 x Impact 5 = Risk 20.",
+                  "mitigation": "Pre-commit secret scanning with Gitleaks on the developer machine (implemented in Phase 3). Add a server-side control that cannot be skipped: a Gitleaks job in CI and GitHub secret scanning with push protection. Keep secrets in GitHub Actions secrets and rotate anything that leaks.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 6,
+                  "score": "20"
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 730,
+              "y": 440
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Actions\nRunner"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "id": "b5982efa-80c5-59d2-9020-561a86adcf44",
+            "zIndex": 7,
+            "data": {
+              "type": "tm.Process",
+              "name": "GitHub Actions\nRunner",
+              "description": "Fresh ubuntu-latest VM that checks out the repository and executes the workflow jobs.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "4cd02406-870d-5c17-b364-016e201a8766",
+                  "title": "Untrusted code executed in the pipeline",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "A malicious pull request, or a third-party action referenced by a mutable tag (@main, @v4) that is later compromised, executes on the runner with the workflow's GITHUB_TOKEN and secrets and can alter the build output.\nOWASP A03:2025 Software Supply Chain Failures and A08:2025 Software or Data Integrity Failures.\nLikelihood 3 x Impact 5 = Risk 15.",
+                  "mitigation": "Least-privilege token (permissions: contents: read, as in hello-world.yml), pin actions to a release or commit SHA, require approval for workflows from forks, never expose secrets to pull_request runs, and protect the default branch with reviews.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 8,
+                  "score": "15"
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 1040,
+              "y": 465
+            },
+            "size": {
+              "width": 160,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Container Image"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "id": "c81ad01f-d68f-516b-bd72-c9061c0f6e85",
+            "zIndex": 8,
+            "data": {
+              "type": "tm.Store",
+              "name": "Container Image",
+              "description": "Docker image built from the Dockerfile; the artefact that is deployed.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "527bcf98-629d-521a-ba8d-d239dbed9350",
+                  "title": "Vulnerable base image or dependency",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "The image is built from mutable base image tags (FROM node:24, distroless nodejs24) and 53 direct npm dependencies. A vulnerable or poisoned upstream component becomes part of the deployed artefact without any change in our own code.\nOWASP A03:2025 Software Supply Chain Failures.\nLikelihood 4 x Impact 4 = Risk 16.",
+                  "mitigation": "Scan dependencies (OWASP Dependency-Check) and the built image (Trivy) in CI, pin base images by digest, install with npm ci from package-lock.json, update regularly (Dependabot) and keep the minimal distroless runtime image.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 7,
+                  "score": "16"
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "1. User requests",
+              "description": "Clicks and form input.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": ""
+            },
+            "id": "0af53ae0-d0cb-56e6-9862-c32738175141",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "1. User requests"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "02a64cd7-8f43-5780-9c10-e1ae597aaad1"
+            },
+            "target": {
+              "cell": "0afb1747-dbac-5335-933d-8d3d588f3aac"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 11,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "2. HTTP requests",
+              "description": "REST calls and page loads on port 3000.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "942fec23-c9a1-5415-bf6d-f5b7eb759c80",
+                  "title": "Interception or tampering of HTTP traffic",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Juice Shop listens on plain HTTP (port 3000). Credentials and the session token cross the network boundary unencrypted and can be read or modified by anyone on the path.\nOWASP A04:2025 Cryptographic Failures.\nLikelihood 3 x Impact 4 = Risk 12.",
+                  "mitigation": "Terminate TLS in front of the container (reverse proxy), redirect HTTP to HTTPS, send HSTS and mark cookies Secure. In the lab the port is published only on 127.0.0.1, so the traffic never leaves the host.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 3,
+                  "score": "12"
+                }
+              ],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP"
+            },
+            "id": "c7725678-509a-57c2-8305-18959ce6c41d",
+            "labels": [
+              {
+                "position": 0.3,
+                "attrs": {
+                  "label": {
+                    "text": "2. HTTP requests"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "0afb1747-dbac-5335-933d-8d3d588f3aac"
+            },
+            "target": {
+              "cell": "3904417e-abe1-56a1-88a9-fb8907735b7d"
+            },
+            "vertices": [
+              {
+                "x": 645,
+                "y": 95
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 12,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "3. HTTP responses",
+              "description": "HTML, JavaScript and JSON returned to the browser.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP"
+            },
+            "id": "ee8428dd-7099-5f3c-8467-17b6afc2783f",
+            "labels": [
+              {
+                "position": 0.7,
+                "attrs": {
+                  "label": {
+                    "text": "3. HTTP responses"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "3904417e-abe1-56a1-88a9-fb8907735b7d"
+            },
+            "target": {
+              "cell": "0afb1747-dbac-5335-933d-8d3d588f3aac"
+            },
+            "vertices": [
+              {
+                "x": 645,
+                "y": 195
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 13,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "4. Read/write operations",
+              "description": "SQL queries issued through Sequelize.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL"
+            },
+            "id": "ee5ea53b-c032-5a02-bc13-cd7175ce7195",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "4. Read/write operations"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "3904417e-abe1-56a1-88a9-fb8907735b7d"
+            },
+            "target": {
+              "cell": "33e2cade-8305-5f59-ae76-8b4e8eec90d1"
+            },
+            "vertices": [
+              {
+                "x": 1025,
+                "y": 80
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 14,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "5. Retrieved data",
+              "description": "Query results.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL"
+            },
+            "id": "c12bf82e-0673-597e-9480-607072aa75a3",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "5. Retrieved data"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "33e2cade-8305-5f59-ae76-8b4e8eec90d1"
+            },
+            "target": {
+              "cell": "3904417e-abe1-56a1-88a9-fb8907735b7d"
+            },
+            "vertices": [
+              {
+                "x": 1025,
+                "y": 210
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 15,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "6. git push",
+              "description": "Commits pushed over HTTPS.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS"
+            },
+            "id": "bdb409cc-40df-54db-ae20-45927a26fd76",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "6. git push"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "52fbab52-fceb-5c1a-9681-4bf06c2a8d54"
+            },
+            "target": {
+              "cell": "06795dbb-9c5d-59df-a893-38b0c7283e4c"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 16,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "7. Checkout + workflow",
+              "description": "A push triggers the workflow; the runner checks out the code.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "protocol": "HTTPS"
+            },
+            "id": "899d2766-58b5-5c95-a232-78f1bc028f49",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "7. Checkout + workflow"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "06795dbb-9c5d-59df-a893-38b0c7283e4c"
+            },
+            "target": {
+              "cell": "b5982efa-80c5-59d2-9020-561a86adcf44"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 17,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "8. docker build",
+              "description": "The runner builds the image from the Dockerfile.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": ""
+            },
+            "id": "d17c761e-f28e-56f4-ba80-71f7a9572c7c",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "8. docker build"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "b5982efa-80c5-59d2-9020-561a86adcf44"
+            },
+            "target": {
+              "cell": "c81ad01f-d68f-516b-bd72-c9061c0f6e85"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 18,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "9. docker run (deploy)",
+              "description": "The image is started as the juice_shop container.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isTrustBoundary": false,
+              "hasOpenThreats": false,
+              "threats": [],
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": ""
+            },
+            "id": "991bee10-95be-5254-b9d8-7e622f5bbe50",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "9. docker run (deploy)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c81ad01f-d68f-516b-bd72-c9061c0f6e85"
+            },
+            "target": {
+              "cell": "3904417e-abe1-56a1-88a9-fb8907735b7d"
+            },
+            "vertices": [
+              {
+                "x": 1010,
+                "y": 345
+              }
+            ]
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "attrs": {
+              "line": {
+                "targetMarker": "",
+                "sourceMarker": ""
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 20,
+            "connector": "smooth",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Network Boundary"
+                  }
+                }
+              }
+            ],
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Network Boundary",
+              "description": "Separates the user's device and network from the host that publishes the application.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            },
+            "id": "35cb154c-be8b-52b4-a472-f4402e59405d",
+            "source": {
+              "x": 650,
+              "y": 15
+            },
+            "target": {
+              "x": 650,
+              "y": 290
+            },
+            "vertices": [
+              {
+                "x": 668,
+                "y": 150
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 8
+  }
+}
